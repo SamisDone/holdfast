@@ -77,3 +77,9 @@ REST_FRAMEWORK = {
 }
 
 CELERY_BROKER_URL = os.environ["REDIS_URL"]
+CELERY_BEAT_SCHEDULE = {
+    "expire-overdue-orders": {
+        "task": "orders.tasks.expire_overdue_orders",
+        "schedule": 60,
+    },
+}
