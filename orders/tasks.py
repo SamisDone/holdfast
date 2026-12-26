@@ -34,3 +34,12 @@ def create_invoice(order_id):
 
     invoice = Invoice(order=order)
     invoice.pdf.save(f"order-{order.id}.pdf", ContentFile(render_invoice(order)))
+
+
+@shared_task
+def queue_missing_invoices():
+    # Covers confirms made while Redis was down. A duplicate is harmless
+    # because create_invoice exits when the invoice exists.
+    missing = Order.objects.filter(status=Order.Status.CONFIRMED, invoice__isnull=True)
+    for order_id in missing.values_list("id", flat=True):
+        create_invoice.delay(order_id)

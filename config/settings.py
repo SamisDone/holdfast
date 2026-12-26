@@ -84,4 +84,8 @@ CELERY_BEAT_SCHEDULE = {
         "task": "orders.tasks.expire_overdue_orders",
         "schedule": 60,
     },
+    "queue-missing-invoices": {
+        "task": "orders.tasks.queue_missing_invoices",
+        "schedule": 300,
+    },
 }

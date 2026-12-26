@@ -69,8 +69,8 @@ def place_order(user, quantities):
 
 def queue_invoice(order_id):
     # The order is already committed here, so a broker failure must not fail the
-    # request. Confirming the order again queues the missing invoice, so try once
-    # instead of keeping the partner waiting while Celery retries the publish.
+    # request. queue_missing_invoices picks the order up later, so try once instead
+    # of keeping the partner waiting while Celery retries the publish.
     try:
         create_invoice.apply_async([order_id], retry=False)
     except BrokerError:
