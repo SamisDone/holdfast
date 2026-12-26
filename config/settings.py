@@ -77,6 +77,8 @@ REST_FRAMEWORK = {
 }
 
 CELERY_BROKER_URL = os.environ["REDIS_URL"]
+# Fail fast when Redis is down, because confirm publishes during the request.
+CELERY_BROKER_TRANSPORT_OPTIONS = {"socket_connect_timeout": 2, "max_retries": 0}
 CELERY_BEAT_SCHEDULE = {
     "expire-overdue-orders": {
         "task": "orders.tasks.expire_overdue_orders",

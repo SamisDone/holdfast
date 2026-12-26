@@ -1,12 +1,17 @@
+import logging
 from datetime import timedelta
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from kombu.exceptions import OperationalError as BrokerError
 from rest_framework import status
 from rest_framework.exceptions import APIException
 
-from .models import Order, OrderItem, Product
+from .models import Invoice, Order, OrderItem, Product
+from .tasks import create_invoice
+
+logger = logging.getLogger(__name__)
 
 HOLD_DURATION = timedelta(minutes=15)
 
@@ -62,10 +67,22 @@ def place_order(user, quantities):
     return order
 
 
+def queue_invoice(order_id):
+    # The order is already committed here, so a broker failure must not fail the
+    # request. Confirming the order again queues the missing invoice, so try once
+    # instead of keeping the partner waiting while Celery retries the publish.
+    try:
+        create_invoice.apply_async([order_id], retry=False)
+    except BrokerError:
+        logger.exception("Could not queue invoice for order %s", order_id)
+
+
 @transaction.atomic
 def confirm_order(order_id, partner):
     order = lock_order(order_id, partner)
     if order.status == Order.Status.CONFIRMED:
+        if not Invoice.objects.filter(order=order).exists():
+            transaction.on_commit(lambda: queue_invoice(order.id))
         return order
     if order.status != Order.Status.HELD:
         raise Conflict(f"Order is {order.status}.")
@@ -88,6 +105,7 @@ def confirm_order(order_id, partner):
 
     order.status = Order.Status.CONFIRMED
     order.save(update_fields=["status"])
+    transaction.on_commit(lambda: queue_invoice(order.id))
     return order
 
 
