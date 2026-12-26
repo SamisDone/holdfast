@@ -1,7 +1,11 @@
+from rest_framework import mixins, viewsets
+from rest_framework.decorators import action
 from rest_framework.generics import ListAPIView
+from rest_framework.response import Response
 
-from .models import Product
-from .serializers import ProductSerializer
+from .models import Order, Product
+from .serializers import OrderSerializer, ProductSerializer
+from .services import cancel_order, confirm_order
 
 
 class ProductListView(ListAPIView):
@@ -9,3 +13,30 @@ class ProductListView(ListAPIView):
 
     def get_queryset(self):
         return Product.objects.with_available().order_by("id")
+
+
+class OrderViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    serializer_class = OrderSerializer
+    lookup_value_converter = "int"
+
+    def get_queryset(self):
+        return (
+            Order.objects.filter(partner=self.request.user.partner)
+            .prefetch_related("items__product")
+            .order_by("-id")
+        )
+
+    @action(detail=True, methods=["post"])
+    def confirm(self, request, pk):
+        order = confirm_order(pk, request.user.partner)
+        return Response(self.get_serializer(order).data)
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk):
+        order = cancel_order(pk, request.user.partner)
+        return Response(self.get_serializer(order).data)
