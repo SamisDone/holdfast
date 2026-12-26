@@ -89,3 +89,16 @@ def confirm_order(order_id, partner):
     order.status = Order.Status.CONFIRMED
     order.save(update_fields=["status"])
     return order
+
+
+@transaction.atomic
+def cancel_order(order_id, partner):
+    order = lock_order(order_id, partner)
+    if order.status == Order.Status.CANCELLED:
+        return order
+    if order.status != Order.Status.HELD:
+        raise Conflict(f"Order is {order.status}.")
+
+    order.status = Order.Status.CANCELLED
+    order.save(update_fields=["status"])
+    return order
