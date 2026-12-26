@@ -1,5 +1,8 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.db.models import F, Q, Sum
+from django.db.models.functions import Coalesce, Greatest
+from django.utils import timezone
 
 
 class Partner(models.Model):
@@ -20,6 +23,18 @@ class User(AbstractUser):
     )
 
 
+class ProductQuerySet(models.QuerySet):
+    def with_available(self):
+        # Filtering on hold_expires_at means an overdue hold stops counting
+        # at once, even if the sweep has not marked it EXPIRED yet.
+        active_hold = Q(
+            order_items__order__status=Order.Status.HELD,
+            order_items__order__hold_expires_at__gt=timezone.now(),
+        )
+        held = Coalesce(Sum("order_items__quantity", filter=active_hold), 0)
+        return self.annotate(available=Greatest(F("on_hand") - held, 0))
+
+
 class Product(models.Model):
     sku = models.CharField(max_length=50, unique=True)
     name = models.CharField(max_length=200)
@@ -27,6 +42,8 @@ class Product(models.Model):
     internal_cost = models.DecimalField(max_digits=10, decimal_places=2)
     # Physical stock. PositiveIntegerField adds a CHECK (on_hand >= 0) in PostgreSQL.
     on_hand = models.PositiveIntegerField(default=0)
+
+    objects = ProductQuerySet.as_manager()
 
     def __str__(self):
         return f"{self.sku} {self.name}"
@@ -61,7 +78,7 @@ class OrderItem(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["order", "product"], name="one_line_per_product"),
-            models.CheckConstraint(condition=models.Q(quantity__gt=0), name="quantity_above_zero"),
+            models.CheckConstraint(condition=Q(quantity__gt=0), name="quantity_above_zero"),
         ]
 
 
