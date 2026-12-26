@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import APIException
@@ -18,6 +19,10 @@ def lock_products(product_ids):
     # Every caller locks in id order, so two orders sharing products cannot deadlock.
     products = Product.objects.select_for_update().filter(id__in=product_ids).order_by("id")
     return {product.id: product for product in products}
+
+
+def lock_order(order_id, partner):
+    return get_object_or_404(Order.objects.select_for_update(), pk=order_id, partner=partner)
 
 
 @transaction.atomic
@@ -54,4 +59,33 @@ def place_order(user, quantities):
         )
         for product_id, quantity in quantities.items()
     )
+    return order
+
+
+@transaction.atomic
+def confirm_order(order_id, partner):
+    order = lock_order(order_id, partner)
+    if order.status == Order.Status.CONFIRMED:
+        return order
+    if order.status != Order.Status.HELD:
+        raise Conflict(f"Order is {order.status}.")
+
+    items = list(order.items.all())
+    products = lock_products([item.product_id for item in items])
+
+    # Check expiry only after the product locks. The hold could run out while we
+    # wait for them, and another order may already have taken the stock.
+    if order.hold_expires_at <= timezone.now():
+        raise Conflict("The hold on this order has expired.")
+
+    for item in items:
+        product = products[item.product_id]
+        # Only possible if staff lowered on_hand below what was already held.
+        if product.on_hand < item.quantity:
+            raise Conflict(f"Not enough stock: {product.sku}")
+        product.on_hand -= item.quantity
+        product.save(update_fields=["on_hand"])
+
+    order.status = Order.Status.CONFIRMED
+    order.save(update_fields=["status"])
     return order
