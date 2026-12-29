@@ -1,11 +1,16 @@
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ["SECRET_KEY"]
 DEBUG = os.environ.get("DEBUG") == "1"
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "").split(",")
+
+if not DEBUG and SECRET_KEY in ["", "change-me"]:
+    raise ImproperlyConfigured("Set SECRET_KEY to a long random value.")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
