@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Button } from "@/components/button";
 import { logIn } from "./actions";
 
 const INPUT = "mt-1 block h-11 w-full rounded border border-field px-3";
@@ -32,12 +33,9 @@ export function LoginForm({ notice }: { notice?: string }) {
           className={INPUT}
         />
       </label>
-      <button
-        disabled={pending}
-        className="h-11 w-full rounded bg-accent font-medium text-page transition duration-100 hover:bg-accent-strong active:scale-96 disabled:opacity-60"
-      >
+      <Button disabled={pending} className="w-full">
         Log in
-      </button>
+      </Button>
       {message && (
         <p role="alert" className="text-danger">
           {message}
