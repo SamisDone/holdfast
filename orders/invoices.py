@@ -6,24 +6,40 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Table
 
 
-def render_invoice(order):
-    styles = getSampleStyleSheet()
+# Together as wide as the text area of an A4 page.
+COLUMN_WIDTHS = [85, 156, 50, 80, 80]
+
+
+def items_table(order):
+    normal = getSampleStyleSheet()["Normal"]
     rows = [["SKU", "Product", "Quantity", "Unit price", "Line total"]]
     total = 0
     for item in order.items.select_related("product").order_by("id"):
         line_total = item.quantity * item.unit_price
         total += line_total
         rows.append(
-            [item.product.sku, item.product.name, item.quantity, item.unit_price, line_total]
+            [
+                # Only a Paragraph wraps. Plain text would run over the next column.
+                Paragraph(escape(item.product.sku), normal),
+                Paragraph(escape(item.product.name), normal),
+                item.quantity,
+                item.unit_price,
+                line_total,
+            ]
         )
     rows.append(["", "", "", "Total", total])
+    style = [("VALIGN", (0, 0), (-1, -1), "TOP"), ("ALIGN", (2, 0), (-1, -1), "RIGHT")]
+    return Table(rows, colWidths=COLUMN_WIDTHS, style=style, spaceBefore=20)
 
+
+def render_invoice(order):
+    styles = getSampleStyleSheet()
     buffer = BytesIO()
     SimpleDocTemplate(buffer, pagesize=A4).build(
         [
             Paragraph(f"Invoice for order {order.id}", styles["Title"]),
             Paragraph(escape(order.partner.name), styles["Normal"]),
-            Table(rows, spaceBefore=20),
+            items_table(order),
         ]
     )
     return buffer.getvalue()

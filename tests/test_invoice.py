@@ -1,7 +1,11 @@
+from decimal import Decimal
+
 import pytest
 from django.db import OperationalError
+from reportlab.lib.pagesizes import A4
 
 from orders import tasks
+from orders.invoices import items_table
 from orders.models import Invoice, Order
 
 
@@ -58,3 +62,17 @@ def test_retry_after_a_failed_save_leaves_no_unused_file(
 
     files = [path.relative_to(tmp_path).as_posix() for path in tmp_path.glob("invoices/*")]
     assert files == [Invoice.objects.get().pdf.name]
+
+
+def test_long_product_text_wraps_inside_the_page(alice, product, make_order):
+    order = make_order(alice)
+    _, short_height = items_table(order).wrap(*A4)
+    product.name = "Extra long ladder " * 11
+    product.sku = "L" * 50
+    product.price = Decimal("99999999.99")
+    product.save()
+
+    width, height = items_table(order).wrap(*A4)
+
+    assert height > short_height
+    assert width <= A4[0] - 144  # SimpleDocTemplate has 1 inch margins
