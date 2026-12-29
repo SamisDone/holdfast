@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -61,6 +62,15 @@ DATABASES = {
     }
 }
 
+# Counts failed logins, which all web processes must share. It has its own Redis
+# database, because clearing the cache empties the whole database it is in.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": urlsplit(os.environ["REDIS_URL"])._replace(path="/1").geturl(),
+    }
+}
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "orders.User"
 
@@ -91,6 +101,8 @@ if not DEBUG:
     # The proxy in front must set this header itself and never pass on a client's.
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = True
+    # Docker asks for it directly, without the proxy.
+    SECURE_REDIRECT_EXEMPT = [r"^health/$"]
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
 

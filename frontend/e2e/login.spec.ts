@@ -23,6 +23,27 @@ test("a wrong password shows a message and keeps the username", async ({ page })
   await expect(page.getByLabel("Password")).toHaveValue("");
 });
 
+test.describe("after too many failed logins", () => {
+  // An address of its own, so this test does not block the others.
+  test.use({ extraHTTPHeaders: { "x-forwarded-for": "203.0.113.50" } });
+
+  test("the right password is refused for a while", async ({ page }) => {
+    await page.goto("/login");
+    for (let i = 0; i < 10; i++) {
+      await page.getByLabel("Username").fill("alice");
+      await page.getByLabel("Password").fill("not-the-password");
+      const answer = page.waitForResponse((response) => response.request().method() === "POST");
+      await page.getByRole("button", { name: "Log in" }).click();
+      await answer;
+      await expect(page.getByLabel("Password")).toHaveValue("");
+    }
+
+    await logIn(page, "alice");
+
+    await expect(page.getByText("Too many failed logins.")).toBeVisible();
+  });
+});
+
 test("an account without a partner is told why it cannot order", async ({ page }) => {
   await logIn(page, "staff");
 

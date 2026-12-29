@@ -18,6 +18,8 @@ export default async function startStack() {
   // Fails until the web container has finished its migrations.
   await retry("the database", () => compose(["exec", "-T", "web", "python", "manage.py", "seed"]));
   await runDjango(`
+from django.core.cache import cache
+cache.clear()  # Failed logins from earlier runs would block this one.
 test_orders = Order.objects.filter(items__product__sku__startswith="${SKU_PREFIX}")
 ids = list(test_orders.values_list("id", flat=True))
 Invoice.objects.filter(order__in=ids).delete()

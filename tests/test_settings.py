@@ -4,6 +4,8 @@ import sys
 
 import pytest
 
+from config.settings import CACHES, CELERY_BROKER_URL
+
 
 def load_settings(**env):
     return subprocess.run(
@@ -28,3 +30,8 @@ def test_production_starts_with_a_real_secret_key():
 
 def test_development_accepts_the_example_secret_key():
     assert load_settings(DEBUG="1", SECRET_KEY="change-me").returncode == 0
+
+
+def test_clearing_the_cache_cannot_empty_the_task_queue():
+    # Django clears a Redis cache by emptying its whole database.
+    assert CACHES["default"]["LOCATION"] != CELERY_BROKER_URL

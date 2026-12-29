@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { djangoUrl, TOKEN_COOKIE } from "@/lib/django";
+import { djangoLogin, TOKEN_COOKIE } from "@/lib/django";
 
 const TWELVE_HOURS = 12 * 60 * 60;
 
@@ -12,11 +12,11 @@ export async function logIn(_previous: LoginFailure | null, form: FormData): Pro
   const username = String(form.get("username"));
   const password = String(form.get("password"));
 
-  const response = await fetch(djangoUrl("login/"), {
-    method: "POST",
-    body: new URLSearchParams({ username, password }),
-  }).catch(() => null);
+  const response = await djangoLogin(username, password).catch(() => null);
   if (response?.status === 400) return { username, message: "Wrong username or password." };
+  if (response?.status === 429) {
+    return { username, message: "Too many failed logins. Try again in 15 minutes." };
+  }
   if (!response?.ok) return { username, message: "The server did not answer. Try again soon." };
 
   const { token }: { token: string } = await response.json();
