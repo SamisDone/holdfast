@@ -14,8 +14,23 @@ services:
   web:
     <<: *app
     command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    environment:
+      # The frontend container reaches Django under the name "web".
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS},web
     ports:
       - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    image: holdfast-frontend
+    environment:
+      DJANGO_URL: http://web:8000
+    volumes:
+      - ./frontend/src:/app/src
+    ports:
+      - "3000:3000"
+    depends_on:
+      - web
 
   worker:
     <<: *app
