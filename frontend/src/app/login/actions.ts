@@ -15,9 +15,9 @@ export async function logIn(_previous: LoginFailure | null, form: FormData): Pro
   const response = await fetch(djangoUrl("login/"), {
     method: "POST",
     body: new URLSearchParams({ username, password }),
-  });
-  if (response.status === 400) return { username, message: "Wrong username or password." };
-  if (!response.ok) throw new Error(`Django answered ${response.status} for login/`);
+  }).catch(() => null);
+  if (response?.status === 400) return { username, message: "Wrong username or password." };
+  if (!response?.ok) return { username, message: "The server did not answer. Try again soon." };
 
   const { token }: { token: string } = await response.json();
   (await cookies()).set(TOKEN_COOKIE, token, {
