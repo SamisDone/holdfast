@@ -1,0 +1,30 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { djangoUrl, TOKEN_COOKIE } from "@/lib/django";
+
+const TWELVE_HOURS = 12 * 60 * 60;
+
+export type LoginFailure = { username: string; message: string };
+
+export async function logIn(_previous: LoginFailure | null, form: FormData): Promise<LoginFailure> {
+  const username = String(form.get("username"));
+  const password = String(form.get("password"));
+
+  const response = await fetch(djangoUrl("login/"), {
+    method: "POST",
+    body: new URLSearchParams({ username, password }),
+  });
+  if (response.status === 400) return { username, message: "Wrong username or password." };
+  if (!response.ok) throw new Error(`Django answered ${response.status} for login/`);
+
+  const { token }: { token: string } = await response.json();
+  (await cookies()).set(TOKEN_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: TWELVE_HOURS,
+  });
+  redirect("/products");
+}
