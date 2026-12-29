@@ -28,3 +28,8 @@ export async function logIn(_previous: LoginFailure | null, form: FormData): Pro
   });
   redirect("/products");
 }
+
+export async function logOut() {
+  (await cookies()).delete(TOKEN_COOKIE);
+  redirect("/login");
+}
