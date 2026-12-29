@@ -1,0 +1,27 @@
+# The stack the browser tests run against. See "Run the tests" in README.md.
+# Its own project name gives it its own database, so it can run beside your local stack.
+name: holdfast-e2e
+
+services:
+  web:
+    environment:
+      SEED_PASSWORD: e2e-only-password
+    ports: !reset []
+    # Invoice files are named after order ids, so a shared folder would overwrite local ones.
+    volumes:
+      - media:/app/media
+
+  worker:
+    volumes:
+      - media:/app/media
+
+  beat:
+    volumes:
+      - media:/app/media
+
+  frontend:
+    ports: !override
+      - "127.0.0.1:3100:3000"
+
+volumes:
+  media:
