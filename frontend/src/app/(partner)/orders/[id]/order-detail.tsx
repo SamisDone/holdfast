@@ -7,6 +7,7 @@ import { callApi } from "@/lib/call-api";
 import { formatCountdown, statusLabel } from "@/lib/hold";
 import type { Order } from "@/lib/orders";
 import { useCountdown } from "@/lib/use-countdown";
+import { useHydrated } from "@/lib/use-hydrated";
 import { usePolling } from "@/lib/use-polling";
 import { Invoice } from "./invoice";
 
@@ -27,6 +28,7 @@ export function OrderDetail({ initialOrder, initialInvoiceReady }: Props) {
   const held = order.status === "HELD";
   const ranOut = held && secondsLeft === 0;
   const status = statusLabel({ status: order.status, secondsLeft });
+  const canDecide = useHydrated() && running === null && !ranOut;
 
   async function reload() {
     const decisionsBefore = decisions.current;
@@ -106,7 +108,7 @@ export function OrderDetail({ initialOrder, initialInvoiceReady }: Props) {
         {held && (
           <div className="flex gap-4">
             <Button
-              disabled={running !== null || ranOut}
+              disabled={!canDecide}
               onClick={() => decide("confirm")}
               className="w-32"
             >
@@ -114,7 +116,7 @@ export function OrderDetail({ initialOrder, initialInvoiceReady }: Props) {
             </Button>
             <Button
               look="secondary"
-              disabled={running !== null || ranOut}
+              disabled={!canDecide}
               onClick={() => decide("cancel")}
               className="w-32"
             >

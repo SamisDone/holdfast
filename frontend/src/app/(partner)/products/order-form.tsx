@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, useTransition, type SubmitEvent } from "react";
 import { Button } from "@/components/button";
 import { callApi, type Reply } from "@/lib/call-api";
 import type { Order } from "@/lib/orders";
 import type { Product } from "@/lib/products";
+import { useHydrated } from "@/lib/use-hydrated";
 import { usePolling } from "@/lib/use-polling";
 
 const REFRESH_MS = 5_000;
@@ -24,10 +25,10 @@ export function OrderForm({ initialProducts }: { initialProducts: Product[] }) {
   const router = useRouter();
   const [products, setProducts] = useState(initialProducts);
   const [outOfDate, setOutOfDate] = useState(false);
-  const [quantities, setQuantities] = useState<Record<number, string>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [openingOrder, startOpeningOrder] = useTransition();
+  const hydrated = useHydrated();
 
   async function refreshProducts() {
     const reply = await callApi<Product[]>("products");
@@ -36,10 +37,11 @@ export function OrderForm({ initialProducts }: { initialProducts: Product[] }) {
   }
   usePolling(refreshProducts, REFRESH_MS);
 
-  async function placeOrder(event: FormEvent) {
+  async function placeOrder(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    const quantities = new FormData(event.currentTarget);
     const items = products
-      .map(({ id }) => ({ product: id, quantity: Number(quantities[id] ?? 0) }))
+      .map(({ id }) => ({ product: id, quantity: Number(quantities.get(String(id))) }))
       .filter((item) => item.quantity > 0);
     if (items.length === 0) {
       setMessage("Enter a quantity for at least one product.");
@@ -86,15 +88,13 @@ export function OrderForm({ initialProducts }: { initialProducts: Product[] }) {
               <td className="py-2 pr-3 text-right">{product.price}</td>
               <td className="py-2 pr-3 text-right">{product.available}</td>
               <td className="py-2 text-right">
+                {/* The browser keeps the value, so one typed before the code loads is not lost. */}
                 <input
                   type="number"
+                  name={String(product.id)}
                   inputMode="numeric"
                   min={0}
                   aria-label={`Quantity of ${product.sku}`}
-                  value={quantities[product.id] ?? ""}
-                  onChange={(event) =>
-                    setQuantities({ ...quantities, [product.id]: event.target.value })
-                  }
                   // Scrolling over a focused number field would change the quantity.
                   onWheel={(event) => event.currentTarget.blur()}
                   className="h-11 w-16 rounded border border-field px-2 text-right"
@@ -105,7 +105,7 @@ export function OrderForm({ initialProducts }: { initialProducts: Product[] }) {
         </tbody>
       </table>
       <div className="mt-6 flex flex-wrap items-center gap-4">
-        <Button disabled={sending || openingOrder} className="w-40">
+        <Button disabled={!hydrated || sending || openingOrder} className="w-40">
           {sending || openingOrder ? "Placing order" : "Place order"}
         </Button>
         {message && (
