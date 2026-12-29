@@ -36,7 +36,7 @@ OVERSOLD by 15 units
 
 ## Run it
 
-You need Git and Docker with Compose. Port 8000 must be free.
+You need Git and Docker with Compose. Ports 3000 and 8000 must be free.
 
 ```
 git clone https://github.com/SamisDone/holdfast.git
@@ -51,6 +51,7 @@ If `seed` says a table does not exist, the migrations are still running. Wait a 
 
 `seed` creates 5 products, two partner users (`alice` and `bob`) and an admin user (`staff`). Their password is `SEED_PASSWORD` in `.env`, which is `change-me` unless you edit it.
 
+- Partner site: http://localhost:3000, as `alice` or `bob`
 - Admin: http://localhost:8000/admin/, as `staff`
 - API: get a token as `alice`, then use it to list the products:
 
@@ -58,6 +59,8 @@ If `seed` says a table does not exist, the migrations are still running. Wait a 
 curl -d "username=alice&password=change-me" http://localhost:8000/api/login/
 curl -H "Authorization: Token <token>" http://localhost:8000/api/products/
 ```
+
+Edits in `frontend/src` show up in the browser on their own. After adding a new page, run `docker compose restart frontend`. After changing any other file in `frontend/`, run `docker compose up -d --build`.
 
 `docker compose down` stops everything. Add `-v` to delete the data too.
 
@@ -83,6 +86,8 @@ An order is a list of products and quantities:
 ```
 
 ## Run it in production
+
+This runs the API and the admin. The partner site is not part of it yet.
 
 `docker-compose.prod.yml` replaces the development server with Gunicorn, runs the app as a non-root user, and turns debug mode off. It listens on `127.0.0.1:8000` only, so you need an HTTPS proxy, such as Caddy or nginx, on the same machine.
 
@@ -128,5 +133,5 @@ The locking code is in [orders/services.py](orders/services.py), and the backgro
 
 - It has not run in production yet.
 - Login attempts are not rate limited. Limit `/api/login/` and `/admin/login/` in the proxy.
-- Login tokens do not expire. Staff can delete one in the admin to revoke it.
+- Login tokens do not expire. Logging out of the partner site removes the token from the browser but does not revoke it. Staff can delete one in the admin to revoke it.
 - Invoices use a built-in PDF font that covers Western European text only. Other scripts do not print correctly.
