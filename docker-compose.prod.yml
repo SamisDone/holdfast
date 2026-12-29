@@ -53,6 +53,9 @@ services:
       target: production
     image: holdfast-frontend-production
     restart: unless-stopped
+    environment:
+      DEMO_USERNAME: ${DEMO_USERNAME:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
     volumes: !reset []
     ports: !reset []
     depends_on: !override

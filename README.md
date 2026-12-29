@@ -132,6 +132,14 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml exec web python 
 
 After 10 failed logins, an address has to wait 15 minutes. This relies on Caddy being the first thing a visitor reaches. If you put another proxy or a CDN in front of it, set Caddy's `trusted_proxies`, or all visitors will share one limit.
 
+To let anyone try the site, set `DEMO_USERNAME` and `DEMO_PASSWORD` in `.env` before starting it. The login page then shows them. `seed_demo` creates that account and the sample products. Run it every hour to refill the stock and delete demo orders older than a day:
+
+```
+docker compose -f docker-compose.yml -f docker-compose.prod.yml exec web python manage.py seed_demo
+```
+
+Do not use it on a site with real products that share the sample SKUs, because it resets their stock.
+
 The data lives in two Docker volumes, `pgdata` for the database and `media` for the invoices. Back up both.
 
 ## How it works
