@@ -1,3 +1,6 @@
+import pytest
+from django.db import OperationalError
+
 from orders import tasks
 from orders.models import Invoice, Order
 
@@ -35,3 +38,23 @@ def test_missing_invoice_task_queues_only_confirmed_orders_without_one(
     tasks.queue_missing_invoices()
 
     assert queued == [missing.id]
+
+
+def test_retry_after_a_failed_save_leaves_no_unused_file(
+    alice, make_order, tmp_path, monkeypatch
+):
+    order = make_order(alice, status=Order.Status.CONFIRMED)
+
+    def fail(*args, **kwargs):
+        raise OperationalError("connection lost")
+
+    with monkeypatch.context() as broken_database:
+        broken_database.setattr(Invoice, "save", fail)
+        with pytest.raises(OperationalError):
+            tasks.create_invoice(order.id)
+    assert not Invoice.objects.exists()
+
+    tasks.create_invoice(order.id)
+
+    files = [path.relative_to(tmp_path).as_posix() for path in tmp_path.glob("invoices/*")]
+    assert files == [Invoice.objects.get().pdf.name]

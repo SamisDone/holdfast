@@ -86,9 +86,8 @@ The locking code is in [orders/services.py](orders/services.py), and the backgro
 - **Lock products in id order:** two orders for the same products cannot each wait for the other forever.
 - **404 for another partner's order:** a 403 would reveal that the order exists.
 - **The admin changes stock by an amount, not to a number:** a page opened before a sale cannot put the sold units back.
-- **The invoice task can safely run twice:** it locks the order and stops if the invoice is already there.
+- **The invoice task can safely run twice:** it locks the order and stops if the invoice is already there. A retry after a failed save writes over the file the failed attempt left.
 
 ## Known limitations
 
-- If the database fails just after a PDF is written, an unused file can stay on disk.
 - It has not run in production. The Compose setup uses Django's development server.
