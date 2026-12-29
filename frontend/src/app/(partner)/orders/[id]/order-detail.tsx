@@ -8,12 +8,15 @@ import { formatCountdown, statusLabel } from "@/lib/hold";
 import type { Order } from "@/lib/orders";
 import { useCountdown } from "@/lib/use-countdown";
 import { usePolling } from "@/lib/use-polling";
+import { Invoice } from "./invoice";
 
 const REFRESH_MS = 5_000;
 
 type Decision = "confirm" | "cancel";
 
-export function OrderDetail({ initialOrder }: { initialOrder: Order }) {
+type Props = { initialOrder: Order; initialInvoiceReady: boolean };
+
+export function OrderDetail({ initialOrder, initialInvoiceReady }: Props) {
   const [order, setOrder] = useState(initialOrder);
   const [running, setRunning] = useState<Decision | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -118,6 +121,9 @@ export function OrderDetail({ initialOrder }: { initialOrder: Order }) {
               {running === "cancel" ? "Cancelling" : "Cancel"}
             </Button>
           </div>
+        )}
+        {order.status === "CONFIRMED" && (
+          <Invoice orderId={order.id} initiallyReady={initialInvoiceReady} />
         )}
         {(status === "Expired" || status === "Cancelled") && (
           <PendingLink href="/products">Place a new order</PendingLink>
