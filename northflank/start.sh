@@ -9,8 +9,16 @@ if [ "$(id -u)" = 0 ]; then
   exec setpriv --reuid app --regid app --init-groups bash "$0"
 fi
 
-# Waits for the parts to finish what they are doing.
-trap 'trap "" TERM; kill 0; wait' EXIT
+# Gives the parts 20 seconds to finish what they are doing. Celery would otherwise
+# wait forever for a Redis that has stopped.
+stop_all() {
+  trap "" TERM
+  parts=$(jobs -p)
+  kill 0
+  (sleep 20; kill -KILL 0) &
+  wait $parts
+}
+trap stop_all EXIT
 trap 'exit 0' TERM INT
 
 redis-server --bind 127.0.0.1 --save "" --appendonly no &
