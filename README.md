@@ -2,7 +2,11 @@
 
 Holdfast is an ordering API that lets a company's partners order from its stock. When many partners order the last few units at the same moment, a simple "check stock, then save" can accept them all and sell units that don't exist. Holdfast prevents this by locking the product, counting what is left, and holding the units for 15 minutes while the partner confirms.
 
-Built with Django, Django REST Framework, PostgreSQL, Celery and Redis.
+Built with Django, Django REST Framework, PostgreSQL, Celery and Redis. The partner site is in Next.js.
+
+**[Try it live](https://holdfast.13-206-217-206.sslip.io)**: log in as `demo` with the password `holdfast-demo`. Everyone shares this account, and its orders are deleted after a day.
+
+The site's [How it works](https://holdfast.13-206-217-206.sslip.io/how-it-works) page shows what Django, Celery and Redis each do.
 
 ## See the problem
 
@@ -171,7 +175,6 @@ The locking code is in [orders/services.py](orders/services.py), and the backgro
 
 ## Known limitations
 
-- It has not run in production yet.
 - Nobody can log in while Redis is down, because the failed logins are counted there.
 - Login tokens do not expire. Logging out of the partner site removes the token from the browser but does not revoke it. Staff can delete one in the admin to revoke it.
 - Invoices use a built-in PDF font that covers Western European text only. Other scripts do not print correctly.

@@ -1,3 +1,4 @@
+import { PendingLink } from "@/components/pending-link";
 import { LoginForm } from "./login-form";
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -18,6 +19,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </p>
       )}
       <LoginForm notice={notice} />
+      <PendingLink href="/how-it-works" className="mt-4">How it works</PendingLink>
     </main>
   );
 }

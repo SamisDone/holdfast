@@ -1,3 +1,4 @@
+import { PendingLink } from "@/components/pending-link";
 import { logOut } from "../login/actions";
 import { Nav } from "./nav";
 
@@ -14,6 +15,9 @@ export default function PartnerLayout({ children }: LayoutProps<"/">) {
         </form>
       </header>
       <main className="py-6">{children}</main>
+      <footer className="pb-6">
+        <PendingLink href="/how-it-works">How it works</PendingLink>
+      </footer>
     </div>
   );
 }

@@ -15,6 +15,15 @@ test("a partner logs in, sees the products and logs out", async ({ page, context
   await expect(page).toHaveURL("/login");
 });
 
+test("anyone can read how it works before logging in", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: "How it works" }).click();
+
+  await expect(page.getByRole("heading", { name: "How Holdfast works" })).toBeVisible();
+  await page.getByRole("link", { name: "Go to products" }).click();
+  await expect(page).toHaveURL("/login");
+});
+
 test("a wrong password shows a message and keeps the username", async ({ page }) => {
   await logIn(page, "alice", "not-the-password");
 

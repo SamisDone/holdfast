@@ -215,6 +215,9 @@ test.describe("on a small phone", () => {
     await page.goto("/orders");
     await expect(page.getByRole("table")).toBeVisible();
     expect(await sidewaysScroll()).toBe(0);
+    await page.getByRole("link", { name: "How it works" }).click();
+    await expect(page.getByRole("heading", { name: "How Holdfast works" })).toBeVisible();
+    expect(await sidewaysScroll()).toBe(0);
   });
 });
 
