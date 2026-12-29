@@ -4,9 +4,9 @@ Holdfast is an ordering API that lets a company's partners order from its stock.
 
 Built with Django, Django REST Framework, PostgreSQL, Celery and Redis. The partner site is in Next.js.
 
-**[Try it live](https://holdfast.13-206-217-206.sslip.io)**: log in as `demo` with the password `holdfast-demo`. Everyone shares this account, and its orders are deleted after a day.
+**[Try it live](https://p01--holdfast--vt7f976qdfrm.code.run)**: log in as `demo` with the password `holdfast-demo`. Everyone shares this account, and its orders are deleted after a day.
 
-The site's [How it works](https://holdfast.13-206-217-206.sslip.io/how-it-works) page shows what Django, Celery and Redis each do.
+The site's [How it works](https://p01--holdfast--vt7f976qdfrm.code.run/how-it-works) page shows what Django, Celery and Redis each do.
 
 ## See the problem
 
@@ -145,6 +145,18 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml exec web python 
 Do not use it on a site with real products that share the sample SKUs, because it resets their stock.
 
 The data lives in two Docker volumes, `pgdata` for the database and `media` for the invoices. Back up both.
+
+### The live site
+
+The live site runs on [Northflank](https://northflank.com)'s free plan, which allows two services and one database:
+
+| Part | What it runs |
+| --- | --- |
+| `holdfast` | The partner site, from `frontend/Dockerfile` |
+| `holdfast-api` | Django, Celery and Redis in one container, from [northflank/Dockerfile](northflank/Dockerfile) |
+| `holdfast-db` | PostgreSQL |
+
+[northflank/start.sh](northflank/start.sh) starts the backend and runs `seed_demo` every hour. If any part of it stops, the container stops too, and Northflank starts it again. The invoices are on a volume mounted at `/app/media`.
 
 ## How it works
 

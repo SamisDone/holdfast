@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 export const TOKEN_COOKIE = "holdfast_token";
 
-// Set by Caddy. Django needs them to know that the browser used HTTPS, and to limit
+// Set by the proxy in front. Django needs them to know that the browser used HTTPS, and to limit
 // failed logins by the browser's address instead of this server's.
 const PROXY_HEADERS = ["x-forwarded-proto", "x-forwarded-for"];
 
