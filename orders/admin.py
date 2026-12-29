@@ -1,7 +1,12 @@
 from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
+from django.core.exceptions import PermissionDenied
 from django.db.models import F
+from django.http import FileResponse
+from django.shortcuts import get_object_or_404
+from django.urls import path, reverse
+from django.utils.html import format_html
 
 from .models import Invoice, Order, OrderItem, Partner, Product, User
 
@@ -84,3 +89,23 @@ class OrderAdmin(ViewOnly, admin.ModelAdmin):
 @admin.register(Invoice)
 class InvoiceAdmin(ViewOnly, admin.ModelAdmin):
     list_display = ["order", "created_at"]
+    fields = ["order", "created_at", "download"]
+
+    @admin.display(description="PDF")
+    def download(self, invoice):
+        url = reverse("admin:orders_invoice_pdf", args=[invoice.pk])
+        return format_html('<a href="{}">Download</a>', url)
+
+    def get_urls(self):
+        pdf = path(
+            "<int:pk>/pdf/",
+            self.admin_site.admin_view(self.download_pdf),
+            name="orders_invoice_pdf",
+        )
+        return [pdf, *super().get_urls()]
+
+    def download_pdf(self, request, pk):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        invoice = get_object_or_404(Invoice, pk=pk)
+        return FileResponse(invoice.pdf.open(), as_attachment=True)

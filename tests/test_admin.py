@@ -3,10 +3,12 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from django.db import connection, transaction
+from django.test import Client
 from django.urls import reverse
 
-from orders.models import Product, User
+from orders.models import Invoice, Order, Product, User
 from orders.services import confirm_order
+from orders.tasks import create_invoice
 
 
 @pytest.fixture
@@ -103,3 +105,32 @@ def test_admin_save_waits_for_a_sale_in_progress(admin_client, product):
 
     product.refresh_from_db()
     assert product.on_hand == 13
+
+
+@pytest.fixture
+def invoice(alice, make_order):
+    order = make_order(alice, status=Order.Status.CONFIRMED)
+    create_invoice(order.id)
+    return Invoice.objects.get(order=order)
+
+
+def test_staff_can_download_an_invoice_from_its_admin_page(admin_client, invoice):
+    download_url = f"/admin/orders/invoice/{invoice.id}/pdf/"
+    page = admin_client.get(f"/admin/orders/invoice/{invoice.id}/change/")
+    assert f'href="{download_url}"' in page.content.decode()
+
+    response = admin_client.get(download_url)
+
+    assert response.status_code == 200
+    assert b"".join(response.streaming_content).startswith(b"%PDF")
+
+
+def test_invoice_download_in_admin_needs_view_permission(alice, invoice):
+    url = f"/admin/orders/invoice/{invoice.id}/pdf/"
+    client = Client()
+
+    client.force_login(alice)
+    assert client.get(url).status_code == 302
+
+    client.force_login(User.objects.create_user("clerk", is_staff=True))
+    assert client.get(url).status_code == 403
