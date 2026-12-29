@@ -1,12 +1,40 @@
-# Holdfast
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.png">
+  <img src="docs/images/banner-light.png" alt="Holdfast. 20 orders at the same moment, 5 units left. Exactly 5 orders get through.">
+</picture>
+
+[![Tests](https://github.com/SamisDone/holdfast/actions/workflows/test.yml/badge.svg)](https://github.com/SamisDone/holdfast/actions/workflows/test.yml)
 
 Holdfast is an ordering API that lets a company's partners order from its stock. When many partners order the last few units at the same moment, a simple "check stock, then save" can accept them all and sell units that don't exist. Holdfast prevents this by locking the product, counting what is left, and holding the units for 15 minutes while the partner confirms.
 
 Built with Django, Django REST Framework, PostgreSQL, Celery and Redis. The partner site is in Next.js.
 
-**[Try it live](https://p01--holdfast--vt7f976qdfrm.code.run)**: log in as `demo` with the password `holdfast-demo`. Everyone shares this account, and its orders are deleted after a day.
+## Try it live
 
-The site's [How it works](https://p01--holdfast--vt7f976qdfrm.code.run/how-it-works) page shows what Django, Celery and Redis each do.
+| Site | https://p01--holdfast--vt7f976qdfrm.code.run |
+| --- | --- |
+| Username | `demo` |
+| Password | `holdfast-demo` |
+
+Everyone shares this account, and its orders are deleted after a day. The site's [How it works](https://p01--holdfast--vt7f976qdfrm.code.run/how-it-works) page shows what Django, Celery and Redis each do.
+
+## What it looks like
+
+Two partners order the last 5 ladders at the same moment. Bob gets them, and Alice is told there are none left:
+
+![Alice and Bob both order 5 ladders. Bob's order is held for 15 minutes. Alice's page says that nothing was ordered because 0 are available.](docs/images/race.gif)
+
+An order from login to invoice. The units are held while the partner decides, and Celery makes the invoice after they confirm:
+
+![The demo user logs in, orders gloves and tape measures, sees the order held with a countdown, confirms it, and gets a button to download the invoice.](docs/images/order.gif)
+
+The invoice:
+
+![A PDF invoice for order 1 with two products and a total of 49.10.](docs/images/invoice.png)
+
+Staff see every partner's orders in the Django admin:
+
+![The Django admin with a list of orders, their partner, status and expiry time, and filters for status and partner.](docs/images/admin.png)
 
 ## See the problem
 
@@ -159,6 +187,20 @@ The live site runs on [Northflank](https://northflank.com)'s free plan, which al
 [northflank/start.sh](northflank/start.sh) starts the backend and runs `seed_demo` every hour. If any part of it stops, the container stops too, and Northflank starts it again. The invoices are on a volume mounted at `/app/media`.
 
 ## How it works
+
+```mermaid
+flowchart LR
+    partner([Partner]) --> next[Next.js site]
+    next --> django[Django API and admin]
+    staff([Staff]) --> django
+    django -->|locks and counts stock| pg[(PostgreSQL)]
+    django -->|queues invoices, counts failed logins| redis[(Redis)]
+    beat[Celery beat] -->|queues the scheduled tasks| redis
+    redis --> worker[Celery worker]
+    worker -->|expires holds, saves invoices| pg
+```
+
+What happens to an order:
 
 ```mermaid
 flowchart LR
