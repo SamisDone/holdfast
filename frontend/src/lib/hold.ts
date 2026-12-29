@@ -10,7 +10,9 @@ const LABELS: Record<OrderStatus, string> = {
 /** Compares two server times, so a wrong clock on the partner's computer does not matter. */
 export function secondsUntil(expiresAt: string, dateHeader: string | null) {
   if (!dateHeader) throw new Error("The response has no Date header.");
-  return Math.max(0, (Date.parse(expiresAt) - Date.parse(dateHeader)) / 1000);
+  // The Date header has no fractions, so drop them here too. Otherwise 15 minutes shows as 15:01.
+  const expiresAtSecond = Math.floor(Date.parse(expiresAt) / 1000);
+  return Math.max(0, expiresAtSecond - Date.parse(dateHeader) / 1000);
 }
 
 export function formatCountdown(secondsLeft: number) {

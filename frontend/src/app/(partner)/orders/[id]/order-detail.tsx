@@ -15,6 +15,11 @@ const REFRESH_MS = 5_000;
 
 type Decision = "confirm" | "cancel";
 
+const REFUSED: Record<Decision, string> = {
+  confirm: "This order was not confirmed.",
+  cancel: "This order was not cancelled.",
+};
+
 type Props = { initialOrder: Order; initialInvoiceReady: boolean };
 
 export function OrderDetail({ initialOrder, initialInvoiceReady }: Props) {
@@ -55,7 +60,7 @@ export function OrderDetail({ initialOrder, initialInvoiceReady }: Props) {
       // The buttons are about to disappear, which would lose the keyboard position.
       statusLine.current?.focus();
     } else if (reply.status === 409) {
-      setMessage(`The server refused to ${decision} this order. ${reply.detail}`);
+      setMessage(`${REFUSED[decision]} ${reply.detail}`);
     } else {
       setMessage(
         "The server did not answer. Wait for the status above to update before trying again.",
@@ -70,27 +75,12 @@ export function OrderDetail({ initialOrder, initialInvoiceReady }: Props) {
         Status: <strong className="font-semibold">{status}</strong>
       </p>
 
-      {held && !ranOut && (
-        <p className="mt-2">
-          Confirm within{" "}
-          <strong role="timer" className="font-semibold">
-            {formatCountdown(secondsLeft)}
-          </strong>
-          , or the units go back on sale.
-        </p>
-      )}
-      {status === "Expired" && (
-        <p role="status" className="mt-2">
-          The hold has run out, so this order can no longer be confirmed.
-        </p>
-      )}
-
       <table className="mt-6 w-full text-left">
         <thead>
           <tr className="border-b border-field">
-            <th scope="col" className="py-2 pr-3 font-medium">SKU</th>
-            <th scope="col" className="py-2 pr-3 text-right font-medium">Quantity</th>
-            <th scope="col" className="py-2 text-right font-medium">Unit price</th>
+            <th scope="col" className="py-2 pr-3 font-semibold">SKU</th>
+            <th scope="col" className="py-2 pr-3 text-right font-semibold">Quantity</th>
+            <th scope="col" className="py-2 text-right font-semibold">Unit price</th>
           </tr>
         </thead>
         <tbody>
@@ -105,6 +95,20 @@ export function OrderDetail({ initialOrder, initialInvoiceReady }: Props) {
       </table>
 
       <div className="mt-6">
+        {held && !ranOut && (
+          <p className="mb-4">
+            Confirm within{" "}
+            <strong role="timer" className="font-semibold">
+              {formatCountdown(secondsLeft)}
+            </strong>
+            , or the units go back on sale.
+          </p>
+        )}
+        {status === "Expired" && (
+          <p role="status" className="mb-4">
+            The hold has run out, so this order can no longer be confirmed.
+          </p>
+        )}
         {held && (
           <div className="flex gap-4">
             <Button

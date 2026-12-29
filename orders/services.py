@@ -85,7 +85,7 @@ def confirm_order(order_id, partner):
             transaction.on_commit(lambda: queue_invoice(order.id))
         return order
     if order.status != Order.Status.HELD:
-        raise Conflict(f"Order is {order.status}.")
+        raise Conflict(f"The order is already {order.status.lower()}.")
 
     items = list(order.items.all())
     products = lock_products([item.product_id for item in items])
@@ -115,7 +115,7 @@ def cancel_order(order_id, partner):
     if order.status == Order.Status.CANCELLED:
         return order
     if order.status != Order.Status.HELD:
-        raise Conflict(f"Order is {order.status}.")
+        raise Conflict(f"The order is already {order.status.lower()}.")
 
     order.status = Order.Status.CANCELLED
     order.save(update_fields=["status"])

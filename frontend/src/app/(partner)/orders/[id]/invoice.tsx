@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button } from "@/components/button";
+import { Button, ButtonLink } from "@/components/button";
 import { send } from "@/lib/call-api";
 import { usePolling } from "@/lib/use-polling";
 
@@ -29,14 +29,7 @@ export function Invoice({ orderId, initiallyReady }: { orderId: number; initiall
   }
 
   if (state === "ready") {
-    return (
-      <a
-        href={`/api/${path}`}
-        className="inline-flex h-11 items-center rounded bg-accent px-4 font-medium text-page transition duration-100 hover:bg-accent-strong active:scale-96"
-      >
-        Download invoice
-      </a>
-    );
+    return <ButtonLink href={`/api/${path}`}>Download invoice</ButtonLink>;
   }
   if (state === "late") {
     return (

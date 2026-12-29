@@ -70,11 +70,11 @@ export function OrderForm({ initialProducts }: { initialProducts: Product[] }) {
       <table className="mt-4 w-full text-left">
         <thead>
           <tr className="border-b border-field">
-            <th scope="col" className="hidden py-2 pr-3 font-medium sm:table-cell">SKU</th>
-            <th scope="col" className="py-2 pr-3 font-medium">Name</th>
-            <th scope="col" className="py-2 pr-3 text-right font-medium">Price</th>
-            <th scope="col" className="py-2 pr-3 text-right font-medium">Available</th>
-            <th scope="col" className="py-2 text-right font-medium">Quantity</th>
+            <th scope="col" className="hidden py-2 pr-3 font-semibold sm:table-cell">SKU</th>
+            <th scope="col" className="py-2 pr-3 font-semibold">Name</th>
+            <th scope="col" className="py-2 pr-3 text-right font-semibold">Price</th>
+            <th scope="col" className="py-2 pr-3 text-right font-semibold">Available</th>
+            <th scope="col" className="py-2 text-right font-semibold">Quantity</th>
           </tr>
         </thead>
         <tbody>
@@ -104,12 +104,12 @@ export function OrderForm({ initialProducts }: { initialProducts: Product[] }) {
           ))}
         </tbody>
       </table>
-      <div className="mt-6 flex flex-wrap items-center gap-4">
+      <div className="mt-6 flex flex-wrap items-start gap-4">
         <Button disabled={!hydrated || sending || openingOrder} className="w-40">
           {sending || openingOrder ? "Placing order" : "Place order"}
         </Button>
         {message && (
-          <p role="alert" className="flex-1 basis-60 text-danger">
+          <p role="alert" className="flex-1 basis-60 py-2.5 text-danger">
             {message}
           </p>
         )}

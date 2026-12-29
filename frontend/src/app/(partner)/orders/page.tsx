@@ -27,10 +27,10 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
         <table className="mt-4 w-full text-left">
           <thead>
             <tr className="border-b border-field">
-              <th scope="col" className="py-2 pr-3 font-medium">Order</th>
-              <th scope="col" className="py-2 pr-3 font-medium">Placed</th>
-              <th scope="col" className="py-2 pr-3 font-medium">Items</th>
-              <th scope="col" className="py-2 font-medium">Status</th>
+              <th scope="col" className="py-2 pr-3 font-semibold">Order</th>
+              <th scope="col" className="hidden py-2 pr-3 font-semibold sm:table-cell">Placed</th>
+              <th scope="col" className="py-2 pr-3 font-semibold">Items</th>
+              <th scope="col" className="py-2 font-semibold">Status</th>
             </tr>
           </thead>
           <tbody>
@@ -39,11 +39,14 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
                 <td className="pr-3">
                   <PendingLink href={`/orders/${order.id}`}>{order.id}</PendingLink>
                 </td>
-                <td className="py-2 pr-3">
+                <td className="hidden py-2 pr-3 sm:table-cell">
                   <LocalTime iso={order.created_at} />
                 </td>
                 <td className="py-2 pr-3">
                   {order.items.map((item) => `${item.quantity} × ${item.sku}`).join(", ")}
+                  <span className="block sm:hidden">
+                    <LocalTime iso={order.created_at} />
+                  </span>
                 </td>
                 <td className="py-2">{statusLabel(order)}</td>
               </tr>

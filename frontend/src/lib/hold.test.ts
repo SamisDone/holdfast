@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { formatCountdown, secondsUntil, statusLabel } from "./hold.ts";
 
 test("time left is measured from the server's own clock", () => {
-  assert.equal(secondsUntil("2026-12-29T12:15:00.500Z", "Tue, 29 Dec 2026 12:00:00 GMT"), 900.5);
+  assert.equal(secondsUntil("2026-12-29T12:15:00.500Z", "Tue, 29 Dec 2026 12:00:00 GMT"), 900);
 });
 
 test("time left never goes below zero", () => {
