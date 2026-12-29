@@ -10,18 +10,54 @@ x-prod: &prod
     - media:/app/media
 
 services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on:
+      - web
+      - frontend
+
   web:
     <<: *prod
     command: >-
       sh -c "python manage.py migrate
       && python manage.py collectstatic --noinput
       && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 3 --no-control-socket"
-    # Local only: an HTTPS proxy on this machine forwards to it.
-    ports: !override
-      - "127.0.0.1:8000:8000"
+    environment:
+      DEBUG: "0"
+      # The partner site and the health check reach Django under the name "web".
+      ALLOWED_HOSTS: api.${DOMAIN},web
+    # Only Caddy is reachable from outside.
+    ports: !reset []
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as r; r.urlopen("http://web:8000/health/", timeout=3)
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 3s
 
-  # Only a development server exists so far, so production leaves it out.
-  frontend: !reset null
+  frontend:
+    build:
+      target: production
+    image: holdfast-frontend-production
+    restart: unless-stopped
+    volumes: !reset []
+    ports: !reset []
+    depends_on: !override
+      web:
+        condition: service_healthy
 
   worker:
     <<: *prod
@@ -37,3 +73,4 @@ services:
 
 volumes:
   media:
+  caddy:

@@ -113,18 +113,24 @@ An order is a list of products and quantities:
 
 ## Run it in production
 
-This runs the API and the admin. The partner site is not part of it yet.
+`docker-compose.prod.yml` runs everything on one Linux server with Docker. It replaces the development servers with production ones, runs the app as a non-root user, turns debug mode off, and adds [Caddy](https://caddyserver.com), which gets the HTTPS certificates itself.
 
-`docker-compose.prod.yml` replaces the development server with Gunicorn, runs the app as a non-root user, and turns debug mode off. It listens on `127.0.0.1:8000` only, so you need an HTTPS proxy, such as Caddy or nginx, on the same machine.
+| Address | What it serves |
+| --- | --- |
+| `https://<DOMAIN>` | Partner site |
+| `https://api.<DOMAIN>/api/` | API |
+| `https://api.<DOMAIN>/admin/` | Admin |
 
-1. In `.env`, set `SECRET_KEY` and `POSTGRES_PASSWORD` to long random values, and `ALLOWED_HOSTS` to your domain. The app refuses to start with the example `SECRET_KEY`.
-2. Make the proxy keep the original `Host` header and set `X-Forwarded-Proto` itself, replacing any value a client sends. Without that header, every request is redirected to HTTPS.
+1. Point `<DOMAIN>` and `api.<DOMAIN>` at the server, and open ports 80 and 443. Without a domain, use the server's IP address with [sslip.io](https://sslip.io), such as `203-0-113-7.sslip.io`.
+2. In `.env`, set `DOMAIN`, and set `SECRET_KEY` and `POSTGRES_PASSWORD` to long random values. The app refuses to start with the example `SECRET_KEY`.
 3. Start it and create an admin user. Do not run `seed`, which creates users that share one password.
 
 ```
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.yml -f docker-compose.prod.yml exec web python manage.py createsuperuser
 ```
+
+After 10 failed logins, an address has to wait 15 minutes. This relies on Caddy being the first thing a visitor reaches. If you put another proxy or a CDN in front of it, set Caddy's `trusted_proxies`, or all visitors will share one limit.
 
 The data lives in two Docker volumes, `pgdata` for the database and `media` for the invoices. Back up both.
 
@@ -158,6 +164,6 @@ The locking code is in [orders/services.py](orders/services.py), and the backgro
 ## Known limitations
 
 - It has not run in production yet.
-- Login attempts are not rate limited. Limit `/api/login/` and `/admin/login/` in the proxy.
+- Nobody can log in while Redis is down, because the failed logins are counted there.
 - Login tokens do not expire. Logging out of the partner site removes the token from the browser but does not revoke it. Staff can delete one in the admin to revoke it.
 - Invoices use a built-in PDF font that covers Western European text only. Other scripts do not print correctly.

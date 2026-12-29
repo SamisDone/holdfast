@@ -1,0 +1,10 @@
+# Caddy gets the HTTPS certificates itself. It also sets X-Forwarded-For and
+# X-Forwarded-Proto, and drops the ones a client sends, which Django relies on.
+
+{$DOMAIN} {
+	reverse_proxy frontend:3000
+}
+
+api.{$DOMAIN} {
+	reverse_proxy web:8000
+}
