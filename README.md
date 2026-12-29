@@ -61,6 +61,27 @@ curl -H "Authorization: Token <token>" http://localhost:8000/api/products/
 
 `docker compose down` stops everything. Add `-v` to delete the data too.
 
+## API
+
+Every request except login needs the header `Authorization: Token <token>`.
+
+| Request | What it does |
+| --- | --- |
+| `POST /api/login/` | Returns a token for a username and password |
+| `GET /api/products/` | Lists products with the units available now |
+| `POST /api/orders/` | Places an order and holds its units |
+| `GET /api/orders/` | Lists your company's orders, newest first, 50 per page (`?page=2`) |
+| `GET /api/orders/<id>/` | Shows one order |
+| `POST /api/orders/<id>/confirm/` | Confirms a held order |
+| `POST /api/orders/<id>/cancel/` | Cancels a held order |
+| `GET /api/orders/<id>/invoice/` | Downloads the PDF, or returns 404 until it is ready |
+
+An order is a list of products and quantities:
+
+```
+{"items": [{"product": 1, "quantity": 2}, {"product": 4, "quantity": 1}]}
+```
+
 ## Run it in production
 
 `docker-compose.prod.yml` replaces the development server with Gunicorn, runs the app as a non-root user, and turns debug mode off. It listens on `127.0.0.1:8000` only, so you need an HTTPS proxy, such as Caddy or nginx, on the same machine.
@@ -107,3 +128,5 @@ The locking code is in [orders/services.py](orders/services.py), and the backgro
 
 - It has not run in production yet.
 - Login attempts are not rate limited. Limit `/api/login/` and `/admin/login/` in the proxy.
+- Login tokens do not expire. Staff can delete one in the admin to revoke it.
+- Invoices use a built-in PDF font that covers Western European text only. Other scripts do not print correctly.
