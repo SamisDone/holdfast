@@ -1,4 +1,5 @@
 .git
 .env
 media
+staticfiles
 __pycache__
