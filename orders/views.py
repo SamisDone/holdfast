@@ -4,6 +4,7 @@ from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.generics import ListAPIView
 from rest_framework.negotiation import BaseContentNegotiation
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 
 from .models import Invoice, Order, Product
@@ -25,6 +26,10 @@ class ProductListView(ListAPIView):
         return Product.objects.with_available().order_by("id")
 
 
+class OrderPagination(PageNumberPagination):
+    page_size = 50
+
+
 class OrderViewSet(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
@@ -32,6 +37,7 @@ class OrderViewSet(
     viewsets.GenericViewSet,
 ):
     serializer_class = OrderSerializer
+    pagination_class = OrderPagination
     lookup_value_converter = "int"
 
     def get_queryset(self):

@@ -10,7 +10,7 @@ def test_order_list_contains_only_own_orders(alice, bob, make_order, client_for)
 
     response = client_for(bob).get("/api/orders/")
 
-    assert [order["id"] for order in response.data] == [own.id]
+    assert [order["id"] for order in response.data["results"]] == [own.id]
 
 
 @pytest.mark.parametrize(
