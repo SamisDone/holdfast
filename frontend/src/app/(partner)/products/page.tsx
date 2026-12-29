@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { djangoGet } from "@/lib/django";
+import { djangoPageData } from "@/lib/django";
+import type { Product } from "@/lib/products";
 
 export const metadata: Metadata = { title: "Products | Holdfast" };
 
-type Product = { id: number; sku: string; name: string; price: string; available: number };
-
 export default async function ProductsPage() {
-  const products = await djangoGet<Product[]>("products/");
+  const response = await djangoPageData("products/");
+  const products: Product[] = await response.json();
 
   return (
     <>
