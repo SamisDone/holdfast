@@ -64,6 +64,32 @@ Edits in `frontend/src` show up in the browser on their own. After adding a new 
 
 `docker compose down` stops everything. Add `-v` to delete the data too.
 
+## Run the tests
+
+The Django tests run in the local stack:
+
+```
+docker compose exec web pytest
+```
+
+The browser tests need [Node.js](https://nodejs.org) 26 as well. They start a second copy of the whole stack, with its own database, invoices and port (3100), so they do not touch your local data:
+
+```
+cd frontend
+npm ci
+npx playwright install chromium
+npm test
+npm run test:e2e
+```
+
+The second stack keeps running, which makes the next run faster. To stop it, run this from the project folder:
+
+```
+docker compose -f docker-compose.yml -f docker-compose.test.yml down
+```
+
+GitHub Actions runs all of these on every push.
+
 ## API
 
 Every request except login needs the header `Authorization: Token <token>`.
